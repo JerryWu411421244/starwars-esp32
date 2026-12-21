@@ -104,14 +104,20 @@
     font-size: 0.78rem; color: var(--muted);
   }
   .stat-cell strong { display: block; font-size: 0.92rem; color: var(--text); }
-  .buff-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
-  .buff-tag {
-    font-size: 0.74rem; padding: 2px 7px; border-radius: 999px;
-    background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.45); color: #7dd3fc;
+  .buff-list {
+    display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;
+    max-height: 145px; overflow-y: auto; padding-right: 4px;
   }
-  .buff-tag.legend {
-    background: rgba(250,204,21,0.16); border-color: rgba(250,204,21,0.55); color: #fde047;
+  .buff-item {
+    font-size: 0.78rem; padding: 6px 8px; border-radius: 8px;
+    background: rgba(15,23,42,0.9); border: 1px solid rgba(56,189,248,0.35); color: #e2e8f0;
   }
+  .buff-item.legend {
+    background: rgba(42,31,13,0.75); border-color: rgba(250,204,21,0.55);
+  }
+  .buff-item-head { display: flex; justify-content: space-between; font-weight: 700; color: #7dd3fc; margin-bottom: 2px; }
+  .buff-item.legend .buff-item-head { color: #fde047; }
+  .buff-item-desc { color: #94a3b8; font-size: 0.74rem; line-height: 1.3; }
   .panel h2 { font-size: 0.95rem; margin: 0 0 8px; color: var(--accent); }
   .meter { margin-bottom: 10px; }
   .meter-head { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 3px; }
@@ -944,22 +950,27 @@
   let kills = 0, wave = 1, playTime = 0, nextUpgAt = 8, nextBossAt = 20;
   let shipX = 0, shipY = 0, shipZ = 1.6, bankAngle = 0;
   let fireCooldown = 0, waveCooldown = 0, invulnTimer = 0, shakeTimer = 0, wingmanTimer = 0, pierceTimer = 0;
+  let weaponStyle = "normal", weaponTimer = 0; // normal | spread | beam | homing
   let shockwaveR = 0, shockwaveActive = false;
   let boostActive = false, slowActive = false, shieldActive = false;
   let prevA = 0, prevB = 0, prevSW = 0, prevStickX = 0, lastHudSent = 0;
 
   // 肉鴿升級狀態
   const upgState = {
-    multishot: 1, pierce: 0, fireRate: 1, speed: 1,
+    multishot: 1, damage: 1, pierce: 0, fireRate: 1, speed: 1,
     vamp: 0, shieldRegen: 1, ecoBoost: 1, fastEng: 1,
     scoreMult: 1, wingman: 0, phoenix: 0, overdrive: 0
   };
-  let upgHistory = {}; // { id: { name, count, legend } }
+  let upgHistory = {}; // { id: { name, desc, count, legend } }
   let upgChoices = [], upgFocus = 1, bossCount = 0;
 
   const POOL_M1 = [
+    { id: "dmg_up",    name: "高能電漿核心", desc: "所有子彈攻擊力 +1，打 Boss 更痛" },
     { id: "multishot", name: "雙聯/三聯雷射", desc: "主砲同時發射更多雷射束" },
     { id: "pierce",    name: "限時貫穿彈 (12s)", desc: "12 秒內雷射可貫穿敵機與護盾" },
+    { id: "w_spread",  name: "限時：離子散彈 (14s)", desc: "14 秒內射出 5 發扇形散彈，清場極強" },
+    { id: "w_beam",    name: "限時：聚能光束 (14s)", desc: "14 秒內射出貫穿全場的粗大高能光束" },
+    { id: "w_homing",  name: "限時：追蹤導彈 (14s)", desc: "14 秒內發射自動轉向鎖定敵人的導彈" },
     { id: "firerate",  name: "超頻連射核心", desc: "主砲射擊冷卻縮短 25%" },
     { id: "maxhp",     name: "泰坦裝甲擴容", desc: "最大生命 +1 並立即回復 2 HP" },
     { id: "vamp",      name: "能量汲取迴路", desc: "擊殺額外回能量，每 8 殺回 1 HP" },
@@ -999,9 +1010,10 @@
     nextBossAt = selectedMode === "M1" ? 20 : 900;
     shipX = 0; shipY = 0; shipZ = 1.8; bankAngle = 0;
     fireCooldown = 0; waveCooldown = 0; invulnTimer = 0; shakeTimer = 0; wingmanTimer = 0; pierceTimer = 0;
+    weaponStyle = "normal"; weaponTimer = 0;
     shockwaveActive = false; boss = null; bossCount = 0;
     Object.assign(upgState, {
-      multishot: 1, pierce: 0, fireRate: 1, speed: 1,
+      multishot: 1, damage: 1, pierce: 0, fireRate: 1, speed: 1,
       vamp: 0, shieldRegen: 1, ecoBoost: 1, fastEng: 1,
       scoreMult: 1, wingman: 0, phoenix: 0, overdrive: 0
     });
@@ -1091,8 +1103,11 @@
       return;
     }
     buffListEl.innerHTML = items.map((it) => {
-      const cls = it.legend ? "buff-tag legend" : "buff-tag";
-      return `<span class="${cls}">${it.name}${it.count > 1 ? " x" + it.count : ""}</span>`;
+      const cls = it.legend ? "buff-item legend" : "buff-item";
+      return `<div class="${cls}">
+        <div class="buff-item-head"><span>${it.name}</span><span>${it.count > 1 ? "x" + it.count : "已啟用"}</span></div>
+        <div class="buff-item-desc">${it.desc}</div>
+      </div>`;
     }).join("");
   }
 
@@ -1100,8 +1115,12 @@
     const pick = upgChoices[idx];
     if (!pick) return;
     switch (pick.id) {
+      case "dmg_up":    upgState.damage += 1; break;
       case "multishot": upgState.multishot = Math.min(4, upgState.multishot + 1); break;
       case "pierce":    pierceTimer += 12; break;
+      case "w_spread":  weaponStyle = "spread"; weaponTimer = 14; break;
+      case "w_beam":    weaponStyle = "beam"; weaponTimer = 14; break;
+      case "w_homing":  weaponStyle = "homing"; weaponTimer = 14; break;
       case "firerate":  upgState.fireRate *= 1.28; break;
       case "maxhp":     maxHp += 1; hp = Math.min(maxHp, hp + 2); break;
       case "vamp":      upgState.vamp += 1; break;
@@ -1112,9 +1131,9 @@
       case "score_up":  upgState.scoreMult *= 1.35; break;
       case "wingman":   upgState.wingman += 1; break;
       case "phoenix":   upgState.phoenix += 1; break;
-      case "overdrive": upgState.overdrive += 1; upgState.fireRate *= 1.25; upgState.speed *= 1.15; upgState.fastEng *= 1.5; break;
+      case "overdrive": upgState.overdrive += 1; upgState.damage += 1; upgState.fireRate *= 1.25; upgState.speed *= 1.15; upgState.fastEng *= 1.5; break;
     }
-    if (!upgHistory[pick.id]) upgHistory[pick.id] = { name: pick.name, count: 0, legend: !!pick.legend };
+    if (!upgHistory[pick.id]) upgHistory[pick.id] = { name: pick.name, desc: pick.desc, count: 0, legend: !!pick.legend };
     upgHistory[pick.id].count += 1;
     renderBuffList();
     upgradeOverlay.hidden = true;
@@ -1248,7 +1267,8 @@
     if (selectedMode === "M1") {
       const kinds = ["destroyer", "carrier", "deathstar"];
       const kind = kinds[(bossCount - 1) % kinds.length];
-      const bhp = 36 + wave * 14;
+      // 下調第一個 Boss 血量，後續 Boss 隨次數逐步提升
+      const bhp = bossCount === 1 ? 24 + wave * 3 : 28 + wave * 7 + (bossCount - 1) * 16;
       boss = {
         kind,
         x: 0, y: 0, z: 9.5, vx: 1.15, vy: 0.6,
@@ -1360,6 +1380,10 @@
     if (waveCooldown > 0) waveCooldown -= dt;
     if (shakeTimer > 0) shakeTimer -= dt;
     if (pierceTimer > 0) pierceTimer = Math.max(0, pierceTimer - dt);
+    if (weaponTimer > 0) {
+      weaponTimer = Math.max(0, weaponTimer - dt);
+      if (weaponTimer === 0) weaponStyle = "normal";
+    }
 
     // 護盾邏輯
     if (inp.lightCover && shield > 2) {
@@ -1420,15 +1444,41 @@
     if (selectedMode === "M1") {
       // ===== 模式一：敵機殲滅戰 =====
       if (inp.btnA && fireCooldown <= 0) {
-        fireCooldown = 0.17 / upgState.fireRate;
         const startZ = selectedView === "1P" ? 1.1 : shipZ + 0.45;
-        const shots = upgState.multishot;
-        for (let k = 0; k < shots; k++) {
-          const off = (k - (shots - 1) / 2) * 0.24;
+        const basePierce = pierceTimer > 0 ? 2 : 0;
+        const dmg = upgState.damage;
+        if (weaponStyle === "spread") {
+          fireCooldown = 0.22 / upgState.fireRate;
+          for (const ang of [-2.4, -1.2, 0, 1.2, 2.4]) {
+            playerLasers.push({
+              kind: "spread", x: shipX, y: shipY + 0.04, z: startZ,
+              vx: ang, pierce: basePierce, dmg, color: "#fb923c"
+            });
+          }
+        } else if (weaponStyle === "beam") {
+          fireCooldown = 0.28 / upgState.fireRate;
           playerLasers.push({
-            x: shipX + off, y: shipY + 0.04, z: startZ,
-            vx: off * 0.4, pierce: pierceTimer > 0 ? 2 : 0, color: pierceTimer > 0 ? "#fde047" : "#4ade80"
+            kind: "beam", x: shipX, y: shipY + 0.04, z: startZ,
+            vx: 0, pierce: 99, dmg: dmg + 1, color: "#38bdf8"
           });
+        } else if (weaponStyle === "homing") {
+          fireCooldown = 0.22 / upgState.fireRate;
+          for (const ox of [-0.25, 0.25]) {
+            playerLasers.push({
+              kind: "homing", x: shipX + ox, y: shipY + 0.04, z: startZ,
+              vx: ox * 2, pierce: basePierce, dmg, color: "#e879f9"
+            });
+          }
+        } else {
+          fireCooldown = 0.17 / upgState.fireRate;
+          const shots = upgState.multishot;
+          for (let k = 0; k < shots; k++) {
+            const off = (k - (shots - 1) / 2) * 0.24;
+            playerLasers.push({
+              kind: "normal", x: shipX + off, y: shipY + 0.04, z: startZ,
+              vx: off * 0.4, pierce: basePierce, dmg, color: pierceTimer > 0 ? "#fde047" : "#4ade80"
+            });
+          }
         }
         sendCmd("sfx laser");
       }
@@ -1623,15 +1673,25 @@
         }
       }
 
-      // 更新玩家雷射
+      // 更新玩家雷射 / 特殊武器子彈
       for (let i = playerLasers.length - 1; i >= 0; i--) {
         const l = playerLasers[i];
-        l.z += 18 * dt;
+        const spd = l.kind === "beam" ? 24 : (l.kind === "homing" ? 15 : 18);
+        if (l.kind === "homing" && (enemies.length > 0 || boss)) {
+          const target = boss || enemies[0];
+          const dz = Math.max(0.4, target.z - l.z);
+          l.vx += (((target.x - l.x) / dz) * 14 - (l.vx || 0)) * Math.min(1, 8 * dt);
+          l.vy = (((target.y - l.y) / dz) * 14);
+        }
+        l.z += spd * dt;
         l.x += (l.vx || 0) * dt;
+        l.y += (l.vy || 0) * dt;
         let remove = false;
+        const dmg = l.dmg || upgState.damage;
+        const hitR = l.kind === "beam" ? 0.68 : 0.45;
 
         if (boss && Math.abs(l.z - boss.z) < 0.9 && Math.hypot(l.x - boss.x, l.y - boss.y) < 0.85) {
-          boss.hp -= 1;
+          boss.hp -= dmg;
           spawnExplosion(l.x, l.y, l.z, "#facc15", 5);
           sendCmd("sfx boom");
           remove = true;
@@ -1639,8 +1699,8 @@
         if (!remove) {
           for (let j = enemies.length - 1; j >= 0; j--) {
             const e = enemies[j];
-            if (Math.abs(l.z - e.z) < 0.9 && Math.hypot(l.x - e.x, l.y - e.y) < 0.45) {
-              if (damageEnemy(e, 1)) {
+            if (Math.abs(l.z - e.z) < 0.95 && Math.hypot(l.x - e.x, l.y - e.y) < hitR) {
+              if (damageEnemy(e, dmg)) {
                 onEnemyKilled(e);
                 enemies.splice(j, 1);
               }
@@ -1834,7 +1894,7 @@
     pillS.classList.toggle("on", shieldActive);
 
     const pText = pierceTimer > 0 ? `${Math.ceil(pierceTimer)}s` : "0s";
-    statAtkEl.textContent = `${upgState.multishot} 發｜貫穿 ${pText}`;
+    statAtkEl.textContent = `攻${upgState.damage} × ${upgState.multishot}｜貫${pText}`;
     const spdMult = (upgState.speed * (gyro.connected ? gyro.speed : 1)).toFixed(1);
     statSpdEl.textContent = `${spdMult}x / ${upgState.fireRate.toFixed(1)}x`;
   }
@@ -1905,7 +1965,11 @@
       ctx.fillStyle = "#c084fc"; ctx.fillText("⏳ 時間減速啟動中", 14, H - 14);
     }
     if (pierceTimer > 0) {
-      ctx.fillStyle = "#fde047"; ctx.fillText(`⚡ 貫穿彈 ${Math.ceil(pierceTimer)}s`, W / 2 - 55, H - 14);
+      ctx.fillStyle = "#fde047"; ctx.fillText(`⚡ 貫穿彈 ${Math.ceil(pierceTimer)}s`, W / 2 - 110, H - 14);
+    }
+    if (weaponTimer > 0) {
+      const wName = weaponStyle === "spread" ? "散彈" : (weaponStyle === "beam" ? "光束" : "導彈");
+      ctx.fillStyle = "#f0abfc"; ctx.fillText(`🔥 ${wName} ${Math.ceil(weaponTimer)}s`, W / 2 + 15, H - 14);
     }
     if (upgState.phoenix > 0) {
       ctx.fillStyle = "#fb923c"; ctx.fillText("🔥 鳳凰涅槃", W - 105, H - 14);
@@ -2115,12 +2179,26 @@
       ctx.restore();
     }
 
-    // 雷射與高能電漿球（敵方子彈改為高對比發光球體＋白熱核心）
+    // 精緻玩家子彈（依武器樣式繪製：一般雙層電漿束／散彈丸／聚能粗光束／追蹤導彈）
     ctx.save();
     for (const l of playerLasers) {
-      const p1 = project1P(l.x, l.y, l.z), p2 = project1P(l.x, l.y, l.z + 0.8);
-      ctx.strokeStyle = l.color || "#4ade80"; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10;
-      ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      const p1 = project1P(l.x, l.y, l.z), p2 = project1P(l.x, l.y, l.z + (l.kind === "beam" ? 1.8 : 0.85));
+      const c = l.color || "#4ade80";
+      ctx.shadowColor = c; ctx.shadowBlur = l.kind === "beam" ? 18 : 12;
+      if (l.kind === "spread") {
+        const r = Math.max(3, 0.08 * p1.scale);
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p1.x, p1.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p1.x, p1.y, r * 0.45, 0, Math.PI * 2); ctx.fill();
+      } else if (l.kind === "homing") {
+        ctx.strokeStyle = "#f0abfc"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p2.x, p2.y, Math.max(3, 0.06 * p2.scale), 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = c; ctx.lineWidth = l.kind === "beam" ? 10 : 4.5;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = l.kind === "beam" ? 4 : 1.8;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
     }
     for (const b of enemyLasers) {
       const p1 = project1P(b.x, b.y, b.z);
@@ -2296,10 +2374,23 @@
       }
     }
 
-    // 像素雷射、高對比敵方電漿球與爆炸方塊
+    // 精緻像素子彈（依武器樣式區分外暈、核心與形狀）
     for (const l of playerLasers) {
       const p = map3P(l.x, l.z);
-      pxRect(p.x - 2, p.y - 10, 4, 16, l.color || "#4ade80");
+      const c = l.color || "#4ade80";
+      if (l.kind === "spread") {
+        pxRect(p.x - 4, p.y - 4, 8, 8, c);
+        pxRect(p.x - 2, p.y - 2, 4, 4, "#fff");
+      } else if (l.kind === "beam") {
+        pxRect(p.x - 5, p.y - 20, 10, 34, c);
+        pxRect(p.x - 2, p.y - 20, 4, 34, "#fff");
+      } else if (l.kind === "homing") {
+        pxRect(p.x - 3, p.y - 10, 6, 14, c);
+        pxRect(p.x - 2, p.y - 12, 4, 4, "#fff");
+      } else {
+        pxRect(p.x - 3, p.y - 11, 6, 18, c);
+        pxRect(p.x - 1, p.y - 11, 2, 16, "#fff");
+      }
     }
     for (const b of enemyLasers) {
       const p = map3P(b.x, b.z);
