@@ -154,6 +154,7 @@
         <button id="disconnectBtn" disabled>中斷連線</button>
         <button id="toggleSetupBtn">ESP32 檢查 / 上傳程式</button>
         <button id="toggleGyroBtn">📱 手機陀螺儀配對</button>
+        <button id="pauseGameBtn" disabled>⏸ 暫停遊戲</button>
         <span id="status" class="off">還沒連線</span>
         <span id="gyroStatus" style="font-size:0.85rem; color:var(--muted);"></span>
       </div>
@@ -324,11 +325,11 @@
 
       <div class="hint" style="border-top:1px solid var(--line); padding-top:8px;">
         <strong>操作說明：</strong><br>
-        • 搖桿（方向鍵 / WASD）：移動戰機<br>
+        • 手機方向盤（方向鍵 / WASD）：移動戰機<br>
         • 按鈕 A（空白鍵）：射擊／加速衝刺<br>
         • 按鈕 B（E 鍵）：震波／時間減速<br>
         • 遮住光敏電阻（Shift / Q 鍵）：開啟能量護盾<br>
-        • 下壓搖桿 SW（P 鍵）：暫停選單
+        • 同時按 A+B（或 P / Esc 鍵）：暫停選單
       </div>
     </aside>
   </div>
@@ -341,6 +342,7 @@
   const disconnectBtn = document.getElementById("disconnectBtn");
   const toggleSetupBtn = document.getElementById("toggleSetupBtn");
   const toggleGyroBtn = document.getElementById("toggleGyroBtn");
+  const pauseGameBtn = document.getElementById("pauseGameBtn");
   const gyroPanel = document.getElementById("gyroPanel");
   const gyroStatusEl = document.getElementById("gyroStatus");
   const qrBox = document.getElementById("qrBox");
@@ -815,18 +817,20 @@
   let peerId = "";
 
   function getDefaultGyroBaseUrl() {
-    const saved = localStorage.getItem("starwars_gyro_url");
-    if (saved) return saved;
     if (location.protocol === "https:" || location.hostname === "localhost") {
       return new URL("gyro.html", location.href).href;
     }
+    const saved = localStorage.getItem("starwars_gyro_url");
+    if (saved && !saved.includes("你的帳號")) return saved;
     return "https://你的帳號.github.io/你的倉庫/web/gyro.html";
   }
 
   function renderQrCode() {
     if (!peerId) return;
     const base = gyroUrlInput.value.trim() || getDefaultGyroBaseUrl();
-    if (base.startsWith("http")) localStorage.setItem("starwars_gyro_url", base);
+    if (base.startsWith("http") && !base.includes("你的帳號")) {
+      localStorage.setItem("starwars_gyro_url", base);
+    }
     const fullUrl = `${base}${base.includes("?") ? "&" : "?"}peer=${encodeURIComponent(peerId)}`;
     gyroLinkTxt.textContent = "配對網址：" + fullUrl;
     if (typeof qrcode === "function") {
@@ -1025,12 +1029,14 @@
     menuOverlay.hidden = true;
     upgradeOverlay.hidden = true;
     pauseOverlay.hidden = true;
+    pauseGameBtn.disabled = false;
     sendCmd("sfx start");
     pushHud(true);
   }
 
   function pauseGame() {
     gameState = "PAUSE";
+    pauseGameBtn.disabled = true;
     pauseSub.textContent = `目前分數：${Math.floor(score)}｜波次：Wave ${wave}`;
     pauseOverlay.hidden = false;
     pushHud(true);
@@ -1038,12 +1044,14 @@
 
   function resumeGame() {
     pauseOverlay.hidden = true;
+    pauseGameBtn.disabled = false;
     gameState = "PLAY";
     pushHud(true);
   }
 
   function returnToMenu(titleText, subText) {
     gameState = "MENU";
+    pauseGameBtn.disabled = true;
     menuTitle.textContent = titleText;
     menuSub.textContent = subText;
     upgradeOverlay.hidden = true;
@@ -1052,6 +1060,7 @@
     pushHud(true);
   }
 
+  pauseGameBtn.onclick = () => { if (gameState === "PLAY") pauseGame(); };
   resumeBtn.onclick = resumeGame;
   restartBtn.onclick = startGame;
   backMenuBtn.onclick = () => returnToMenu("STAR WARS｜星際戰機", "遊戲開始後視角將鎖定；可用滑鼠點選，或按板載「按鈕 A / 空白鍵」出發！");
@@ -1178,7 +1187,7 @@
 
     const btnA = (hw.a || keys["Space"]) ? 1 : 0;
     const btnB = (hw.b || keys["KeyE"]) ? 1 : 0;
-    const btnSW = (hw.sw || keys["KeyP"]) ? 1 : 0;
+    const btnSW = (hw.sw || (hw.a && hw.b) || keys["KeyP"] || keys["Escape"]) ? 1 : 0;
 
     const thresh = Number(lightThreshEl.value);
     const lightCover = (hw.connected && hw.light < thresh) || keys["ShiftLeft"] || keys["ShiftRight"] || keys["KeyQ"];
