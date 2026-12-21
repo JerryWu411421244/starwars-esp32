@@ -79,17 +79,39 @@
   }
   .overlay[hidden] { display: none; }
   .menu-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-    width: 100%; max-width: 580px; margin: 12px 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    width: 100%; max-width: 620px; margin: 10px 0 14px;
   }
   .menu-box {
-    border: 1px solid #334155; border-radius: 10px; padding: 10px;
-    background: rgba(15, 23, 42, 0.9); text-align: left;
+    border: 1px solid rgba(56,189,248,0.35); border-radius: 12px; padding: 11px;
+    background: linear-gradient(160deg, rgba(15,23,42,0.92), rgba(7,11,20,0.95));
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+    text-align: left;
   }
-  .menu-box h3 { margin: 0 0 8px; font-size: 0.95rem; color: var(--accent); }
-  .menu-box .opt { display: flex; flex-direction: column; gap: 6px; }
-  .menu-box button { text-align: left; font-size: 0.9rem; }
-  .menu-box small { display: block; color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+  .menu-box h3 { margin: 0 0 8px; font-size: 0.92rem; color: var(--accent); letter-spacing: 0.04em; }
+  .menu-box .opt { display: flex; flex-direction: column; gap: 7px; }
+  .menu-box button { text-align: left; font-size: 0.9rem; background: rgba(30,41,59,0.75); }
+  .menu-box button.active {
+    background: linear-gradient(135deg, rgba(2,132,199,0.85), rgba(14,165,233,0.45));
+    box-shadow: 0 0 14px rgba(56,189,248,0.35);
+  }
+  .menu-box small { display: block; color: #cbd5e1; font-size: 0.76rem; margin-top: 2px; }
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;
+  }
+  .stat-cell {
+    background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; padding: 5px 8px;
+    font-size: 0.78rem; color: var(--muted);
+  }
+  .stat-cell strong { display: block; font-size: 0.92rem; color: var(--text); }
+  .buff-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .buff-tag {
+    font-size: 0.74rem; padding: 2px 7px; border-radius: 999px;
+    background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.45); color: #7dd3fc;
+  }
+  .buff-tag.legend {
+    background: rgba(250,204,21,0.16); border-color: rgba(250,204,21,0.55); color: #fde047;
+  }
   .panel h2 { font-size: 0.95rem; margin: 0 0 8px; color: var(--accent); }
   .meter { margin-bottom: 10px; }
   .meter-head { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 3px; }
@@ -116,7 +138,7 @@
   <div id="unsupported" class="notice" hidden>
     <strong>此瀏覽器不支援 Web Serial。</strong>
     請使用電腦版 <strong>Chrome</strong> 或 <strong>Edge</strong> 開啟本網頁以連接 ESP32。
-    未連接板子時，也可先用鍵盤（方向鍵/WASD 移動、空白鍵 A、E 鍵 B、S 鍵護盾、P 暫停）試玩。
+    未連接板子時，也可先用鍵盤（方向鍵/WASD 移動、空白鍵 A、E 鍵 B、Shift/Q 鍵護盾、P 暫停）試玩。
   </div>
 
   <section class="card">
@@ -192,11 +214,12 @@
     <div class="stage-wrap">
       <canvas id="game" width="800" height="500"></canvas>
 
-      <div id="menuOverlay" class="overlay" style="justify-content:space-between; padding:26px 22px 20px;">
-        <div style="margin-top:6px;">
-          <div style="font-size:0.78rem; letter-spacing:0.28em; color:var(--accent); font-weight:700; margin-bottom:4px;">GALACTIC ROGUELIKE COCKPIT</div>
-          <h2 id="menuTitle" style="margin:0; font-size:2.1rem; letter-spacing:0.06em; color:#f8fafc; text-shadow:0 0 18px rgba(56,189,248,0.85), 0 0 36px rgba(250,204,21,0.45);">STAR WARS｜星際戰機</h2>
-          <p id="menuSub" class="hint" style="margin:6px 0 0; color:#cbd5e1;">遊戲開始後視角將鎖定；可用滑鼠點選，或按板載「按鈕 A / 空白鍵」出發！</p>
+      <div id="menuOverlay" class="overlay" style="justify-content:space-between; padding:22px 22px 18px; background:radial-gradient(circle at 50% 25%, rgba(14,165,233,0.18), rgba(2,6,18,0.9) 70%);">
+        <div style="margin-top:4px; width:100%; max-width:620px;">
+          <div style="display:inline-block; font-size:0.72rem; letter-spacing:0.28em; color:#7dd3fc; font-weight:700; padding:3px 12px; border:1px solid rgba(56,189,248,0.4); border-radius:999px; background:rgba(15,23,42,0.75); margin-bottom:8px;">GALACTIC ROGUELIKE COCKPIT • ESP32</div>
+          <h2 id="menuTitle" style="margin:0; font-size:2.35rem; letter-spacing:0.08em; background:linear-gradient(180deg, #ffffff 15%, #38bdf8 65%, #facc15 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 18px rgba(56,189,248,0.55));">STAR WARS｜星際戰機</h2>
+          <div style="height:2px; width:220px; margin:8px auto 6px; background:linear-gradient(90deg, transparent, #38bdf8, #facc15, transparent);"></div>
+          <p id="menuSub" class="hint" style="margin:0; color:#cbd5e1;">遊戲開始後視角將鎖定；可用滑鼠點選，或按板載「按鈕 A / 空白鍵」出發！</p>
         </div>
 
         <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
@@ -232,6 +255,16 @@
           <div class="row">
             <button id="startBtn" class="primary" style="font-size:1.05rem; padding:10px 28px;">開始任務 (按鈕 A)</button>
           </div>
+        </div>
+      </div>
+
+      <div id="pauseOverlay" class="overlay" hidden>
+        <h2 style="margin:0 0 6px; color:var(--gold); font-size:1.65rem;">⏸ 任務暫停</h2>
+        <p id="pauseSub" class="hint" style="margin:0 0 18px; color:#cbd5e1;">選擇接下來的行動</p>
+        <div style="display:flex; flex-direction:column; gap:10px; width:100%; max-width:300px;">
+          <button id="resumeBtn" class="primary" style="font-size:1.02rem; padding:10px 18px;">▶ 繼續遊戲 (按鈕 A / 空白鍵)</button>
+          <button id="restartBtn" style="font-size:0.95rem; padding:9px 18px;">↻ 重新開始目前任務 (按鈕 B / E)</button>
+          <button id="backMenuBtn" style="font-size:0.95rem; padding:9px 18px;">🏠 返回主選單 (SW / P)</button>
         </div>
       </div>
 
@@ -276,13 +309,20 @@
         <p class="hint" style="margin-top:2px;">讀數低於門檻即啟動護盾（可依教室亮度調整）。</p>
       </div>
 
+      <div class="stat-grid">
+        <div class="stat-cell"><span>火力 (彈數/貫穿)</span><strong id="statAtk">1 發｜0s</strong></div>
+        <div class="stat-cell"><span>移動 / 射速</span><strong id="statSpd">1.0x / 1.0x</strong></div>
+      </div>
+      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:4px;">已獲得增益：</div>
+      <div id="buffList" class="buff-list"><span class="hint" style="margin:0;">尚未獲得增益</span></div>
+
       <div class="hint" style="border-top:1px solid var(--line); padding-top:8px;">
         <strong>操作說明：</strong><br>
-        • 搖桿（或方向鍵）：移動戰機<br>
+        • 搖桿（方向鍵 / WASD）：移動戰機<br>
         • 按鈕 A（空白鍵）：射擊／加速衝刺<br>
         • 按鈕 B（E 鍵）：震波／時間減速<br>
-        • 遮住光敏電阻（S 鍵）：開啟能量護盾<br>
-        • 下壓搖桿 SW（P 鍵）：暫停／回選單
+        • 遮住光敏電阻（Shift / Q 鍵）：開啟能量護盾<br>
+        • 下壓搖桿 SW（P 鍵）：暫停選單
       </div>
     </aside>
   </div>
@@ -891,11 +931,19 @@
   const upgradeOverlay = document.getElementById("upgradeOverlay");
   const upgTitle = document.getElementById("upgTitle");
   const upgCardsEl = document.getElementById("upgCards");
+  const statAtkEl = document.getElementById("statAtk");
+  const statSpdEl = document.getElementById("statSpd");
+  const buffListEl = document.getElementById("buffList");
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  const pauseSub = document.getElementById("pauseSub");
+  const resumeBtn = document.getElementById("resumeBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const backMenuBtn = document.getElementById("backMenuBtn");
 
   let maxHp = 10, hp = 10, score = 0, distance = 0, energy = 0, shield = 100, maxShield = 100;
   let kills = 0, wave = 1, playTime = 0, nextUpgAt = 8, nextBossAt = 20;
   let shipX = 0, shipY = 0, shipZ = 1.6, bankAngle = 0;
-  let fireCooldown = 0, waveCooldown = 0, invulnTimer = 0, shakeTimer = 0, wingmanTimer = 0;
+  let fireCooldown = 0, waveCooldown = 0, invulnTimer = 0, shakeTimer = 0, wingmanTimer = 0, pierceTimer = 0;
   let shockwaveR = 0, shockwaveActive = false;
   let boostActive = false, slowActive = false, shieldActive = false;
   let prevA = 0, prevB = 0, prevSW = 0, prevStickX = 0, lastHudSent = 0;
@@ -906,11 +954,12 @@
     vamp: 0, shieldRegen: 1, ecoBoost: 1, fastEng: 1,
     scoreMult: 1, wingman: 0, phoenix: 0, overdrive: 0
   };
-  let upgChoices = [], upgFocus = 1;
+  let upgHistory = {}; // { id: { name, count, legend } }
+  let upgChoices = [], upgFocus = 1, bossCount = 0;
 
   const POOL_M1 = [
     { id: "multishot", name: "雙聯/三聯雷射", desc: "主砲同時發射更多雷射束" },
-    { id: "pierce",    name: "高能貫穿彈", desc: "雷射可貫穿敵機與護盾" },
+    { id: "pierce",    name: "限時貫穿彈 (12s)", desc: "12 秒內雷射可貫穿敵機與護盾" },
     { id: "firerate",  name: "超頻連射核心", desc: "主砲射擊冷卻縮短 25%" },
     { id: "maxhp",     name: "泰坦裝甲擴容", desc: "最大生命 +1 並立即回復 2 HP" },
     { id: "vamp",      name: "能量汲取迴路", desc: "擊殺額外回能量，每 8 殺回 1 HP" },
@@ -949,19 +998,35 @@
     nextUpgAt = selectedMode === "M1" ? 8 : 350;
     nextBossAt = selectedMode === "M1" ? 20 : 900;
     shipX = 0; shipY = 0; shipZ = 1.8; bankAngle = 0;
-    fireCooldown = 0; waveCooldown = 0; invulnTimer = 0; shakeTimer = 0; wingmanTimer = 0;
-    shockwaveActive = false; boss = null;
+    fireCooldown = 0; waveCooldown = 0; invulnTimer = 0; shakeTimer = 0; wingmanTimer = 0; pierceTimer = 0;
+    shockwaveActive = false; boss = null; bossCount = 0;
     Object.assign(upgState, {
       multishot: 1, pierce: 0, fireRate: 1, speed: 1,
       vamp: 0, shieldRegen: 1, ecoBoost: 1, fastEng: 1,
       scoreMult: 1, wingman: 0, phoenix: 0, overdrive: 0
     });
+    upgHistory = {};
+    renderBuffList();
     enemies = []; asteroids = []; playerLasers = []; enemyLasers = []; mines = []; particles = [];
     spawnTimer = 0.4;
     gameState = "PLAY";
     menuOverlay.hidden = true;
     upgradeOverlay.hidden = true;
+    pauseOverlay.hidden = true;
     sendCmd("sfx start");
+    pushHud(true);
+  }
+
+  function pauseGame() {
+    gameState = "PAUSE";
+    pauseSub.textContent = `目前分數：${Math.floor(score)}｜波次：Wave ${wave}`;
+    pauseOverlay.hidden = false;
+    pushHud(true);
+  }
+
+  function resumeGame() {
+    pauseOverlay.hidden = true;
+    gameState = "PLAY";
     pushHud(true);
   }
 
@@ -970,9 +1035,14 @@
     menuTitle.textContent = titleText;
     menuSub.textContent = subText;
     upgradeOverlay.hidden = true;
+    pauseOverlay.hidden = true;
     menuOverlay.hidden = false;
     pushHud(true);
   }
+
+  resumeBtn.onclick = resumeGame;
+  restartBtn.onclick = startGame;
+  backMenuBtn.onclick = () => returnToMenu("STAR WARS｜星際戰機", "遊戲開始後視角將鎖定；可用滑鼠點選，或按板載「按鈕 A / 空白鍵」出發！");
 
   function pushHud(force = false) {
     const now = performance.now();
@@ -1014,12 +1084,24 @@
     });
   }
 
+  function renderBuffList() {
+    const items = Object.values(upgHistory);
+    if (!items.length) {
+      buffListEl.innerHTML = '<span class="hint" style="margin:0;">尚未獲得增益</span>';
+      return;
+    }
+    buffListEl.innerHTML = items.map((it) => {
+      const cls = it.legend ? "buff-tag legend" : "buff-tag";
+      return `<span class="${cls}">${it.name}${it.count > 1 ? " x" + it.count : ""}</span>`;
+    }).join("");
+  }
+
   function applyUpgrade(idx) {
     const pick = upgChoices[idx];
     if (!pick) return;
     switch (pick.id) {
       case "multishot": upgState.multishot = Math.min(4, upgState.multishot + 1); break;
-      case "pierce":    upgState.pierce += 1; break;
+      case "pierce":    pierceTimer += 12; break;
       case "firerate":  upgState.fireRate *= 1.28; break;
       case "maxhp":     maxHp += 1; hp = Math.min(maxHp, hp + 2); break;
       case "vamp":      upgState.vamp += 1; break;
@@ -1032,6 +1114,9 @@
       case "phoenix":   upgState.phoenix += 1; break;
       case "overdrive": upgState.overdrive += 1; upgState.fireRate *= 1.25; upgState.speed *= 1.15; upgState.fastEng *= 1.5; break;
     }
+    if (!upgHistory[pick.id]) upgHistory[pick.id] = { name: pick.name, count: 0, legend: !!pick.legend };
+    upgHistory[pick.id].count += 1;
+    renderBuffList();
     upgradeOverlay.hidden = true;
     gameState = "PLAY";
     sendCmd("sfx start");
@@ -1077,7 +1162,7 @@
     const btnSW = (hw.sw || keys["KeyP"]) ? 1 : 0;
 
     const thresh = Number(lightThreshEl.value);
-    const lightCover = (hw.connected && hw.light < thresh) || keys["ShiftLeft"] || keys["ShiftRight"];
+    const lightCover = (hw.connected && hw.light < thresh) || keys["ShiftLeft"] || keys["ShiftRight"] || keys["KeyQ"];
 
     if (hw.connected) {
       lightValEl.textContent = hw.light;
@@ -1159,21 +1244,26 @@
     enemies = [];
     enemyLasers = [];
     mines = [];
+    bossCount += 1;
     if (selectedMode === "M1") {
-      const bhp = 32 + wave * 12;
+      const kinds = ["destroyer", "carrier", "deathstar"];
+      const kind = kinds[(bossCount - 1) % kinds.length];
+      const bhp = 36 + wave * 14;
       boss = {
-        kind: "destroyer",
-        x: 0, y: 0, z: 9.5, vx: 1.1,
+        kind,
+        x: 0, y: 0, z: 9.5, vx: 1.15, vy: 0.6,
         hp: bhp, maxHp: bhp,
-        shootT: 1.0, phaseT: 0, summonT: 4.5
+        phase: 0, phaseT: 4.5, shootT: 0.9, summonT: 3.5, angle: 0, beamAim: 0
       };
     } else {
-      const bhp = 15; // 模式二：15 秒風暴或靠衝刺撞擊提前擊毀
+      const kinds = ["monolith", "singularity"];
+      const kind = kinds[(bossCount - 1) % kinds.length];
+      const bhp = 16;
       boss = {
-        kind: "monolith",
-        x: 0, y: 0, z: 10.2, vx: 0.8,
+        kind,
+        x: 0, y: 0, z: 10.2, vx: 0.95,
         hp: bhp, maxHp: bhp,
-        timer: 15.0, hitCd: 0
+        timer: 15.0, hitCd: 0, phase: 0, phaseT: 4.0
       };
     }
     sendCmd("sfx wave");
@@ -1208,9 +1298,13 @@
         renderUpgradeCards();
       }
       if (edgeA) applyUpgrade(upgFocus);
+    } else if (gameState === "PAUSE") {
+      if (edgeA) resumeGame();
+      else if (edgeB) startGame();
+      else if (edgeSW) returnToMenu("STAR WARS｜星際戰機", "遊戲開始後視角將鎖定；可用滑鼠點選，或按板載「按鈕 A / 空白鍵」出發！");
     } else if (gameState === "PLAY") {
       if (edgeSW) {
-        returnToMenu("遊戲已暫停", "您可調整模式與視角，或重新開始任務。");
+        pauseGame();
       } else {
         updateGame(dt, inp, edgeA, edgeB);
       }
@@ -1265,6 +1359,7 @@
     if (fireCooldown > 0) fireCooldown -= dt;
     if (waveCooldown > 0) waveCooldown -= dt;
     if (shakeTimer > 0) shakeTimer -= dt;
+    if (pierceTimer > 0) pierceTimer = Math.max(0, pierceTimer - dt);
 
     // 護盾邏輯
     if (inp.lightCover && shield > 2) {
@@ -1332,7 +1427,7 @@
           const off = (k - (shots - 1) / 2) * 0.24;
           playerLasers.push({
             x: shipX + off, y: shipY + 0.04, z: startZ,
-            vx: off * 0.4, pierce: upgState.pierce, color: "#4ade80"
+            vx: off * 0.4, pierce: pierceTimer > 0 ? 2 : 0, color: pierceTimer > 0 ? "#fde047" : "#4ade80"
           });
         }
         sendCmd("sfx laser");
@@ -1375,21 +1470,81 @@
           spawnEnemy();
         }
       } else {
-        // 更新殲星艦 Boss
-        boss.x += boss.vx * dt;
-        if (Math.abs(boss.x) > 1.35) boss.vx = -boss.vx;
+        // 更新三種多階段 Boss（每 4.5 秒切換攻擊模式）
+        boss.phaseT -= dt;
+        if (boss.phaseT <= 0) {
+          boss.phase = (boss.phase + 1) % 2;
+          boss.phaseT = 4.5;
+          boss.beamAim = 0;
+        }
         boss.shootT -= dt;
         boss.summonT -= dt;
-        if (boss.shootT <= 0) {
-          boss.shootT = 1.15;
-          for (const ang of [-0.9, -0.35, 0, 0.35, 0.9]) {
-            enemyLasers.push({ x: boss.x, y: boss.y, z: boss.z - 0.4, vx: ang * 2.2, vy: (shipY - boss.y) * 0.4, vz: -4.2 });
+
+        if (boss.kind === "destroyer") {
+          // 1. 帝國殲星艦：橫向巡航｜模式0 扇形五連彈幕 / 模式1 追蹤雙砲+召喚突擊機
+          boss.x += boss.vx * dt;
+          if (Math.abs(boss.x) > 1.35) boss.vx = -boss.vx;
+          if (boss.phase === 0 && boss.shootT <= 0) {
+            boss.shootT = 1.05;
+            for (const ang of [-0.9, -0.35, 0, 0.35, 0.9]) {
+              enemyLasers.push({ x: boss.x, y: boss.y, z: boss.z - 0.4, vx: ang * 2.2, vy: (shipY - boss.y) * 0.35, vz: -4.4 });
+            }
+          } else if (boss.phase === 1 && boss.shootT <= 0) {
+            boss.shootT = 0.65;
+            const dz = Math.max(1, boss.z - (selectedView === "1P" ? 1.0 : shipZ));
+            for (const ox of [-0.55, 0.55]) {
+              enemyLasers.push({
+                x: boss.x + ox, y: boss.y, z: boss.z - 0.3,
+                vx: (shipX - (boss.x + ox)) / dz * 4.8, vy: (shipY - boss.y) / dz * 4.8, vz: -5.2
+              });
+            }
+          }
+          if (boss.summonT <= 0 && enemies.length < 3) {
+            boss.summonT = 4.2;
+            spawnEnemy("charger");
+          }
+        } else if (boss.kind === "carrier") {
+          // 2. 鈦戰機航空母艦：波浪 8 字閃避｜模式0 雙翼交叉掃射 / 模式1 釋放分裂機與地雷
+          boss.angle += dt * 1.4;
+          boss.x = Math.sin(boss.angle) * 1.25;
+          boss.y = selectedView === "3P" ? 0 : Math.sin(boss.angle * 2) * 0.45;
+          if (boss.phase === 0 && boss.shootT <= 0) {
+            boss.shootT = 0.55;
+            for (const ox of [-0.9, 0.9]) {
+              enemyLasers.push({ x: boss.x + ox, y: boss.y, z: boss.z - 0.3, vx: -ox * 0.7, vy: 0, vz: -4.8 });
+            }
+          } else if (boss.phase === 1 && boss.shootT <= 0) {
+            boss.shootT = 1.4;
+            mines.push({ x: boss.x + (Math.random() - 0.5) * 1.2, y: boss.y, z: boss.z - 0.5, life: 7.0 });
+            if (enemies.length < 3) spawnEnemy("mini");
+          }
+        } else {
+          // 3. 死星雷射核心：中央浮動＋圓弧擺盪｜模式0 旋轉螺旋彈幕 / 模式1 鎖定蓄力重型光束
+          boss.angle += dt * 1.8;
+          boss.x = Math.sin(boss.angle * 0.6) * 0.9;
+          if (boss.phase === 0 && boss.shootT <= 0) {
+            boss.shootT = 0.28;
+            const a = boss.angle * 2.2;
+            enemyLasers.push({ x: boss.x, y: boss.y, z: boss.z - 0.4, vx: Math.cos(a) * 2.4, vy: selectedView === "3P" ? 0 : Math.sin(a) * 1.2, vz: -4.6 });
+            enemyLasers.push({ x: boss.x, y: boss.y, z: boss.z - 0.4, vx: -Math.cos(a) * 2.4, vy: selectedView === "3P" ? 0 : -Math.sin(a) * 1.2, vz: -4.6 });
+          } else if (boss.phase === 1) {
+            if (boss.beamAim === 0 && boss.shootT <= 0) boss.beamAim = 1.1;
+            if (boss.beamAim > 0) {
+              boss.beamAim -= dt;
+              if (boss.beamAim <= 0) {
+                boss.shootT = 1.4;
+                const dz = Math.max(1, boss.z - (selectedView === "1P" ? 1.0 : shipZ));
+                for (let k = -1; k <= 1; k++) {
+                  enemyLasers.push({
+                    x: boss.x + k * 0.16, y: boss.y, z: boss.z - 0.4,
+                    vx: (shipX - boss.x) / dz * 7.8, vy: (shipY - boss.y) / dz * 7.8, vz: -8.2, sniper: true
+                  });
+                }
+              }
+            }
           }
         }
-        if (boss.summonT <= 0 && enemies.length < 3) {
-          boss.summonT = 4.2;
-          spawnEnemy("charger");
-        }
+
         if (boss.hp <= 0) {
           spawnExplosion(boss.x, boss.y, boss.z, "#facc15", 45);
           score += 1500 * upgState.scoreMult;
@@ -1525,10 +1680,11 @@
         if (!prevA) sendCmd("sfx boost");
         boostActive = true;
         energy = Math.max(0, energy - 28 * upgState.ecoBoost * dt);
-      } else if (inp.btnB && energy >= 8) {
+      } else if (inp.btnB && (slowActive ? energy > 1 : energy >= 20)) {
         if (!prevB) sendCmd("sfx slow");
         slowActive = true;
-        energy = Math.max(0, energy - 22 * dt);
+        // 時間減速大幅提高能量消耗（每秒耗 55%）
+        energy = Math.max(0, energy - 55 * dt);
       }
 
       const baseSpeed = 4.6 + Math.min(5.5, distance / 180);
@@ -1557,8 +1713,17 @@
       if (boss) {
         boss.timer -= dt;
         if (boss.hitCd > 0) boss.hitCd -= dt;
-        boss.x += boss.vx * dt;
-        if (Math.abs(boss.x) > 1.3) boss.vx = -boss.vx;
+        boss.phaseT -= dt;
+        if (boss.phaseT <= 0) { boss.phase = (boss.phase + 1) % 2; boss.phaseT = 4.0; }
+
+        if (boss.kind === "singularity") {
+          // 黑洞奇點核心：脈衝引力把戰機微幅拉向中央＋高速橫掃
+          boss.x = Math.sin(boss.timer * 1.3) * 1.1;
+          if (!boostActive) shipX += Math.sign(boss.x - shipX) * 0.45 * dt;
+        } else {
+          boss.x += boss.vx * dt;
+          if (Math.abs(boss.x) > 1.3) boss.vx = -boss.vx;
+        }
         if (boostActive && boss.hitCd <= 0 && Math.hypot(shipX - boss.x, (selectedView === "1P" ? 1.2 : shipZ) - boss.z) < 1.2) {
           boss.hp -= 5; boss.hitCd = 0.45;
           spawnExplosion(boss.x, boss.y, boss.z, "#facc15", 20);
@@ -1667,6 +1832,11 @@
     pillA.classList.toggle("on", !!inp.btnA);
     pillB.classList.toggle("on", !!inp.btnB);
     pillS.classList.toggle("on", shieldActive);
+
+    const pText = pierceTimer > 0 ? `${Math.ceil(pierceTimer)}s` : "0s";
+    statAtkEl.textContent = `${upgState.multishot} 發｜貫穿 ${pText}`;
+    const spdMult = (upgState.speed * (gyro.connected ? gyro.speed : 1)).toFixed(1);
+    statSpdEl.textContent = `${spdMult}x / ${upgState.fireRate.toFixed(1)}x`;
   }
 
   // ===== 6. 雙美術引擎：1P 電影霓虹 3D / 3P 16-bit 像素俯視 =====
@@ -1719,7 +1889,7 @@
       const bw = 320, bx = (W - bw) / 2;
       ctx.fillStyle = "rgba(15,23,42,0.85)";
       ctx.fillRect(bx, 34, bw, 14);
-      const pct = boss.kind === "destroyer" ? boss.hp / boss.maxHp : Math.max(0, boss.timer / 15);
+      const pct = typeof boss.timer === "number" ? Math.max(0, boss.timer / 15) : Math.max(0, boss.hp / boss.maxHp);
       ctx.fillStyle = "#ef4444";
       ctx.fillRect(bx + 2, 36, Math.max(0, (bw - 4) * pct), 10);
       ctx.strokeStyle = "#facc15";
@@ -1733,6 +1903,9 @@
       ctx.fillStyle = "#facc15"; ctx.fillText("🚀 超空間無敵衝刺 x2", 14, H - 14);
     } else if (selectedMode === "M2" && slowActive) {
       ctx.fillStyle = "#c084fc"; ctx.fillText("⏳ 時間減速啟動中", 14, H - 14);
+    }
+    if (pierceTimer > 0) {
+      ctx.fillStyle = "#fde047"; ctx.fillText(`⚡ 貫穿彈 ${Math.ceil(pierceTimer)}s`, W / 2 - 55, H - 14);
     }
     if (upgState.phoenix > 0) {
       ctx.fillStyle = "#fb923c"; ctx.fillText("🔥 鳳凰涅槃", W - 105, H - 14);
@@ -1806,29 +1979,48 @@
       ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.5; ctx.stroke();
     }
 
-    // Boss (3D 帝國殲星艦 / 引力母艦精細裝甲)
+    // Boss (3D 多機種專屬造型 + 死星瞄準雷射)
     if (boss) {
       const p = project1P(boss.x, boss.y, boss.z);
       const s = 0.95 * p.scale;
+      if (boss.kind === "deathstar" && boss.beamAim > 0) {
+        const sp = project1P(shipX, shipY, 1.2);
+        ctx.strokeStyle = "rgba(239,68,68,0.85)"; ctx.lineWidth = 4;
+        ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(sp.x, sp.y); ctx.stroke(); ctx.setLineDash([]);
+      }
       ctx.save(); ctx.translate(p.x, p.y);
-      ctx.shadowColor = boss.kind === "destroyer" ? "#ef4444" : "#f59e0b";
-      ctx.shadowBlur = 20;
-      // 主艦楔形裝甲與階梯艦橋
-      ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(0, -s * 0.5); ctx.lineTo(s * 1.45, s * 0.05); ctx.lineTo(s * 0.9, s * 0.5);
-      ctx.lineTo(-s * 0.9, s * 0.5); ctx.lineTo(-s * 1.45, s * 0.05);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#334155"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(0, -s * 0.32); ctx.lineTo(s * 0.75, s * 0.05); ctx.lineTo(0, s * 0.34); ctx.lineTo(-s * 0.75, s * 0.05);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      // 艦橋塔與砲塔光點
-      ctx.fillStyle = "#475569"; ctx.fillRect(-s * 0.22, -s * 0.38, s * 0.44, s * 0.22);
-      ctx.fillStyle = "#ef4444";
-      ctx.beginPath(); ctx.arc(0, s * 0.05, s * 0.16, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath(); ctx.arc(-s * 0.55, s * 0.2, s * 0.07, 0, Math.PI * 2); ctx.arc(s * 0.55, s * 0.2, s * 0.07, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowColor = boss.kind === "deathstar" ? "#fb923c" : (boss.kind === "carrier" ? "#a855f7" : (boss.kind === "singularity" ? "#c084fc" : "#ef4444"));
+      ctx.shadowBlur = 22;
+
+      if (boss.kind === "deathstar") {
+        // 死星雷射核心：雙環結構＋赤道溝＋超級雷射凹面鏡
+        ctx.fillStyle = "#334155"; ctx.strokeStyle = "#fb923c"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#94a3b8"; ctx.beginPath(); ctx.moveTo(-s * 0.72, 0); ctx.lineTo(s * 0.72, 0); ctx.stroke();
+        ctx.fillStyle = boss.beamAim > 0 ? "#ef4444" : "#38bdf8";
+        ctx.beginPath(); ctx.arc(s * 0.22, -s * 0.2, s * 0.22, 0, Math.PI * 2); ctx.fill();
+      } else if (boss.kind === "carrier") {
+        // 鈦戰機航空母艦：雙側機庫甲板＋中央司令橋
+        ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 2.2;
+        ctx.fillRect(-s * 1.4, -s * 0.35, s * 2.8, s * 0.7); ctx.strokeRect(-s * 1.4, -s * 0.35, s * 2.8, s * 0.7);
+        ctx.fillStyle = "#475569"; ctx.fillRect(-s * 0.45, -s * 0.55, s * 0.9, s * 1.1); ctx.strokeRect(-s * 0.45, -s * 0.55, s * 0.9, s * 1.1);
+        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(-s * 0.9, 0, s * 0.14, 0, Math.PI * 2); ctx.arc(s * 0.9, 0, s * 0.14, 0, Math.PI * 2); ctx.fill();
+      } else if (boss.kind === "singularity") {
+        // 黑洞奇點：暗黑事件視界＋旋轉吸積盤
+        ctx.fillStyle = "#020617"; ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, s * 0.65, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, s * 1.35, s * 0.3, 0.25, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        // 帝國殲星艦 / 引力母艦
+        ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.5); ctx.lineTo(s * 1.45, s * 0.05); ctx.lineTo(s * 0.9, s * 0.5);
+        ctx.lineTo(-s * 0.9, s * 0.5); ctx.lineTo(-s * 1.45, s * 0.05);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#475569"; ctx.fillRect(-s * 0.22, -s * 0.38, s * 0.44, s * 0.22);
+        ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(0, s * 0.05, s * 0.16, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -2022,14 +2214,35 @@
       pxRect(p.x - 3, p.y - 3, 6, 6, "#fde047");
     }
 
-    // Boss (像素戰艦)
+    // Boss (像素多機種戰艦)
     if (boss) {
       const p = map3P(boss.x, boss.z);
-      pxRect(p.x - 72, p.y - 24, 144, 48, "#334155");
-      pxRect(p.x - 56, p.y - 16, 112, 32, "#64748b");
-      pxRect(p.x - 16, p.y - 12, 32, 24, "#ef4444");
-      pxRect(p.x - 76, p.y - 8, 12, 24, "#facc15");
-      pxRect(p.x + 64, p.y - 8, 12, 24, "#facc15");
+      if (boss.kind === "deathstar" && boss.beamAim > 0) {
+        const sp = map3P(shipX, shipZ);
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(sp.x, sp.y); ctx.stroke();
+      }
+      if (boss.kind === "deathstar") {
+        pxRect(p.x - 44, p.y - 44, 88, 88, "#334155");
+        pxRect(p.x - 36, p.y - 36, 72, 72, "#475569");
+        pxRect(p.x - 44, p.y - 3, 88, 6, "#1e293b");
+        pxRect(p.x + 8, p.y - 24, 20, 20, boss.beamAim > 0 ? "#ef4444" : "#38bdf8");
+      } else if (boss.kind === "carrier") {
+        pxRect(p.x - 84, p.y - 18, 168, 36, "#4c1d95");
+        pxRect(p.x - 30, p.y - 28, 60, 56, "#6d28d9");
+        pxRect(p.x - 72, p.y - 8, 16, 16, "#facc15");
+        pxRect(p.x + 56, p.y - 8, 16, 16, "#facc15");
+      } else if (boss.kind === "singularity") {
+        pxRect(p.x - 40, p.y - 40, 80, 80, "#581c87");
+        pxRect(p.x - 24, p.y - 24, 48, 48, "#020617");
+        pxRect(p.x - 68, p.y - 6, 136, 12, "#facc15");
+      } else {
+        pxRect(p.x - 72, p.y - 24, 144, 48, "#334155");
+        pxRect(p.x - 56, p.y - 16, 112, 32, "#64748b");
+        pxRect(p.x - 16, p.y - 12, 32, 24, "#ef4444");
+        pxRect(p.x - 76, p.y - 8, 12, 24, "#facc15");
+        pxRect(p.x + 64, p.y - 8, 12, 24, "#facc15");
+      }
     }
 
     // 7 種像素敵機（各自獨立精細像素造型）
