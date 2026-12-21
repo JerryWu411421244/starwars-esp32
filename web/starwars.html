@@ -760,7 +760,7 @@
   }
 
   // ===== 1.8 手機陀螺儀方向盤配對 (PeerJS + QR Code) =====
-  const gyro = { connected: false, dx: 0, dy: 0 };
+  const gyro = { connected: false, dx: 0, dy: 0, speed: 1.4 };
   let peerId = "";
 
   function getDefaultGyroBaseUrl() {
@@ -811,6 +811,7 @@
           gyro.connected = true;
           gyro.dx = Number(msg.dx) || 0;
           gyro.dy = Number(msg.dy) || 0;
+          if (typeof msg.speed === "number") gyro.speed = msg.speed;
         }
       });
       conn.on("close", () => {
@@ -1271,13 +1272,14 @@
     }
 
     // 移動戰機：1P 控制 (X, Y)，3P 俯視控制 (X, Z)
-    const moveSpeed = 2.45 * upgState.speed;
+    const gyroMult = gyro.connected ? gyro.speed : 1.0;
+    const moveSpeed = 2.45 * upgState.speed * gyroMult;
     shipX = Math.max(-1.65, Math.min(1.65, shipX + inp.dx * moveSpeed * dt));
     if (selectedView === "1P") {
       shipY = Math.max(-0.95, Math.min(0.95, shipY + inp.dy * moveSpeed * dt));
     } else {
       // 3P 俯視戰場：搖桿往上(dy<0)讓 shipZ 變大（往畫面頂部飛）
-      shipZ = Math.max(1.2, Math.min(11.2, shipZ - inp.dy * 4.8 * upgState.speed * dt));
+      shipZ = Math.max(1.2, Math.min(11.2, shipZ - inp.dy * 4.8 * upgState.speed * gyroMult * dt));
       shipY = 0;
     }
     bankAngle += ((inp.dx * 0.45) - bankAngle) * 10 * dt;

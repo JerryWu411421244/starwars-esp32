@@ -99,9 +99,16 @@
     <div style="margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
         <span>轉向靈敏度（滿舵角度）</span>
-        <strong id="sensTxt">30°</strong>
+        <strong id="sensTxt">18°</strong>
       </div>
-      <input type="range" id="sensRange" min="15" max="50" step="1" value="30">
+      <input type="range" id="sensRange" min="10" max="40" step="1" value="18">
+    </div>
+    <div style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
+        <span>移動速度倍率</span>
+        <strong id="speedTxt">1.4x</strong>
+      </div>
+      <input type="range" id="speedRange" min="1.0" max="2.2" step="0.1" value="1.4">
     </div>
     <div class="row">
       <label class="chk"><input type="checkbox" id="invX"> 反轉左右</label>
@@ -125,18 +132,22 @@
   const angleTxt = document.getElementById("angleTxt");
   const sensRange = document.getElementById("sensRange");
   const sensTxt = document.getElementById("sensTxt");
+  const speedRange = document.getElementById("speedRange");
+  const speedTxt = document.getElementById("speedTxt");
   const invX = document.getElementById("invX");
   const invY = document.getElementById("invY");
   const swapAxis = document.getElementById("swapAxis");
 
   let conn = null;
   let gyroReady = false;
-  let rawBeta = 0, rawGamma = 0;
-  let zeroBeta = 0, zeroGamma = 0;
-  let hasZero = false;
+  let curVec = { x: 0, y: 0, z: 1 };
+  let zeroBasis = null; // { z0, steerAxis, pitchAxis }
 
   sensRange.addEventListener("input", () => {
     sensTxt.textContent = sensRange.value + "°";
+  });
+  speedRange.addEventListener("input", () => {
+    speedTxt.textContent = Number(speedRange.value).toFixed(1) + "x";
   });
 
   function setBadge(cls, txt) {
@@ -162,38 +173,66 @@
     return Math.max(lo, Math.min(hi, v));
   }
 
-  function handleOrientation(e) {
-    if (e.beta == null || e.gamma == null) return;
-    rawBeta = e.beta;
-    rawGamma = e.gamma;
-    if (!hasZero) {
-      zeroBeta = rawBeta;
-      zeroGamma = rawGamma;
-      hasZero = true;
-    }
+  function norm(v) {
+    const len = Math.hypot(v.x, v.y, v.z) || 1;
+    return { x: v.x / len, y: v.y / len, z: v.z / len };
+  }
 
-    // 計算相對於中心點的偏移角度
-    let db = rawBeta - zeroBeta;
-    let dg = rawGamma - zeroGamma;
-    if (db > 180) db -= 360;
-    if (db < -180) db += 360;
+  function dot(a, b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+  }
 
-    // 橫拿方向盤：預設 beta 控制左右、gamma 控制前後上下；可依手機旋轉狀況切換
-    let steerDeg = swapAxis.checked ? dg : db;
-    let pitchDeg = swapAxis.checked ? db : dg;
+  function cross(a, b) {
+    return {
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x
+    };
+  }
 
-    // 依螢幕目前方向自動修正正負號（橫屏 90 / -90）
+  function buildBasis(z0) {
+    // 依螢幕橫向/直向決定方向盤左右基準軸，並對 z0 正交化，消除 ±90° 歐拉角跳變
     const orient = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    if (orient === -90 || orient === 270) {
-      steerDeg = -steerDeg;
-      pitchDeg = -pitchDeg;
+    let ref = (orient === -90 || orient === 270) ? { x: 0, y: -1, z: 0 } : { x: 0, y: 1, z: 0 };
+    if (Math.abs(dot(ref, z0)) > 0.92) ref = { x: 1, y: 0, z: 0 };
+    const d = dot(ref, z0);
+    const steerAxis = norm({ x: ref.x - d * z0.x, y: ref.y - d * z0.y, z: ref.z - d * z0.z });
+    const pitchAxis = norm(cross(z0, steerAxis));
+    return { z0, steerAxis, pitchAxis };
+  }
+
+  let smoothVec = null;
+  let lastSendAt = 0;
+
+  function processGravityVec(rawVec) {
+    if (!smoothVec) smoothVec = { ...rawVec };
+    else {
+      // 低通濾波消除手抖雜訊
+      const a = 0.35;
+      smoothVec = norm({
+        x: smoothVec.x + a * (rawVec.x - smoothVec.x),
+        y: smoothVec.y + a * (rawVec.y - smoothVec.y),
+        z: smoothVec.z + a * (rawVec.z - smoothVec.z)
+      });
     }
+    curVec = smoothVec;
+    if (!zeroBasis) zeroBasis = buildBasis(curVec);
+
+    const zDot = dot(curVec, zeroBasis.z0);
+    const sAng = Math.atan2(dot(curVec, zeroBasis.steerAxis), zDot) * (180 / Math.PI);
+    const pAng = Math.atan2(dot(curVec, zeroBasis.pitchAxis), zDot) * (180 / Math.PI);
+
+    const steerDeg = swapAxis.checked ? pAng : sAng;
+    const pitchDeg = swapAxis.checked ? sAng : pAng;
 
     const maxDeg = Number(sensRange.value);
     let dx = clamp(steerDeg / maxDeg, -1, 1);
     let dy = clamp(pitchDeg / maxDeg, -1, 1);
-    if (Math.abs(dx) < 0.08) dx = 0;
-    if (Math.abs(dy) < 0.08) dy = 0;
+
+    // 響應曲線：小角度微調更靈敏跟手
+    dx = Math.abs(dx) < 0.06 ? 0 : Math.sign(dx) * Math.pow(Math.abs(dx), 0.78);
+    dy = Math.abs(dy) < 0.06 ? 0 : Math.sign(dy) * Math.pow(Math.abs(dy), 0.78);
+
     if (invX.checked) dx = -dx;
     if (invY.checked) dy = -dy;
 
@@ -202,36 +241,68 @@
     dotEl.style.top = (50 + dy * 40) + "%";
     angleTxt.textContent = `左右: ${(dx * 100).toFixed(0)}% ｜ 上下: ${(dy * 100).toFixed(0)}%`;
 
-    if (conn && conn.open) {
-      conn.send({ type: "gyro", dx: Number(dx.toFixed(3)), dy: Number(dy.toFixed(3)) });
+    const now = performance.now();
+    if (conn && conn.open && now - lastSendAt >= 20) {
+      lastSendAt = now;
+      conn.send({
+        type: "gyro",
+        dx: Number(dx.toFixed(3)),
+        dy: Number(dy.toFixed(3)),
+        speed: Number(speedRange.value)
+      });
     }
+  }
+
+  let hasMotionSensor = false;
+  function handleMotion(e) {
+    const g = e.accelerationIncludingGravity;
+    if (!g || g.x == null || g.y == null || g.z == null) return;
+    const len = Math.hypot(g.x, g.y, g.z);
+    if (len < 1) return;
+    hasMotionSensor = true;
+    // 直接使用硬體 3 軸重力向量，完全繞過會翻轉跳變的歐拉角
+    processGravityVec({ x: g.x / len, y: g.y / len, z: g.z / len });
+  }
+
+  function handleOrientation(e) {
+    if (hasMotionSensor || e.beta == null || e.gamma == null) return;
+    const b = (e.beta * Math.PI) / 180;
+    const g = (e.gamma * Math.PI) / 180;
+    processGravityVec(norm({
+      x: -Math.cos(b) * Math.sin(g),
+      y: Math.sin(b),
+      z: Math.cos(b) * Math.cos(g)
+    }));
   }
 
   permBtn.addEventListener("click", async () => {
     if (gyroReady) return;
     try {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        const res = await DeviceOrientationEvent.requestPermission();
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        const res = await DeviceMotionEvent.requestPermission();
         if (res !== "granted") {
-          angleTxt.textContent = "未取得陀螺儀權限，請重新授權。";
+          angleTxt.textContent = "未取得動態感測器權限，請重新授權。";
           return;
         }
       }
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        await DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+      window.addEventListener("devicemotion", handleMotion);
       window.addEventListener("deviceorientation", handleOrientation);
       gyroReady = true;
       permBtn.textContent = "陀螺儀已啟動";
       permBtn.disabled = true;
       zeroBtn.disabled = false;
-      hasZero = false;
+      zeroBasis = null;
+      smoothVec = null;
     } catch (err) {
       angleTxt.textContent = "無法啟動陀螺儀（需在 HTTPS 網頁開啟）：" + err.message;
     }
   });
 
   zeroBtn.addEventListener("click", () => {
-    zeroBeta = rawBeta;
-    zeroGamma = rawGamma;
-    hasZero = true;
+    zeroBasis = buildBasis(curVec);
   });
 })();
 </script>
