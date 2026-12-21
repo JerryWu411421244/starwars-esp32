@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>星際戰機｜手機陀螺儀方向盤</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #070b14;
+    --card: #0f172a;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #facc15;
+    --ok: #4ade80;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+  }
+  .wrap { width: 100%; max-width: 560px; }
+  h1 { font-size: 1.2rem; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  #connBadge { font-size: 0.82rem; padding: 3px 10px; border-radius: 999px; background: #1e293b; color: var(--muted); }
+  #connBadge.on { background: rgba(74,222,128,0.18); color: var(--ok); }
+  #connBadge.err { background: rgba(248,113,113,0.18); color: var(--bad); }
+  .card {
+    background: var(--card); border: 1px solid #1e293b; border-radius: 14px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .btn-big {
+    width: 100%; padding: 14px; font-size: 1.05rem; font-weight: 700;
+    border-radius: 12px; border: 1px solid #334155; cursor: pointer;
+    background: #1e293b; color: var(--text); margin-bottom: 10px;
+  }
+  .btn-big.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+  .btn-big.gold { background: var(--gold); color: #422006; border-color: var(--gold); }
+  .btn-big:disabled { opacity: 0.45; }
+  .wheel-box {
+    display: flex; align-items: center; justify-content: space-around; gap: 12px;
+    padding: 8px 0;
+  }
+  .wheel {
+    width: 130px; height: 130px; border-radius: 50%;
+    border: 6px solid var(--accent); position: relative;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle, #0f172a 40%, #020617 100%);
+    transition: transform 0.04s linear;
+  }
+  .wheel::before {
+    content: ""; position: absolute; width: 100%; height: 6px; background: var(--accent);
+  }
+  .wheel::after {
+    content: ""; position: absolute; width: 6px; height: 50%; bottom: 0; background: var(--accent);
+  }
+  .wheel-mark {
+    position: absolute; top: -6px; width: 16px; height: 10px;
+    background: var(--gold); border-radius: 3px; z-index: 2;
+  }
+  .pad {
+    width: 130px; height: 130px; border-radius: 12px;
+    border: 1px solid #334155; background: #020617; position: relative;
+  }
+  .dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--gold); position: absolute;
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    box-shadow: 0 0 10px var(--gold);
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 0.9rem; }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 6px; }
+  .hint { color: var(--muted); font-size: 0.82rem; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>
+    <span>🚀 手機陀螺儀方向盤</span>
+    <span id="connBadge">連線中...</span>
+  </h1>
+
+  <div class="card">
+    <button id="permBtn" class="btn-big primary">1. 授權並啟動陀螺儀</button>
+    <button id="zeroBtn" class="btn-big gold" disabled>2. 校正方向盤中心 (歸零)</button>
+
+    <div class="wheel-box">
+      <div id="wheel" class="wheel"><div class="wheel-mark"></div></div>
+      <div class="pad"><div id="dot" class="dot"></div></div>
+    </div>
+    <p id="angleTxt" class="hint" style="text-align:center;">請橫拿手機，按下上方按鈕啟動</p>
+  </div>
+
+  <div class="card">
+    <div style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
+        <span>轉向靈敏度（滿舵角度）</span>
+        <strong id="sensTxt">18°</strong>
+      </div>
+      <input type="range" id="sensRange" min="10" max="40" step="1" value="18">
+    </div>
+    <div style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
+        <span>移動速度倍率</span>
+        <strong id="speedTxt">1.4x</strong>
+      </div>
+      <input type="range" id="speedRange" min="1.0" max="2.2" step="0.1" value="1.4">
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="invX"> 反轉左右</label>
+      <label class="chk"><input type="checkbox" id="invY"> 反轉上下</label>
+      <label class="chk"><input type="checkbox" id="swapAxis"> 交換橫/直軸</label>
+    </div>
+    <p class="hint">若轉向與畫面方向不符，可勾選反轉或交換軸；建議開啟手機「螢幕方向鎖定」。</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const targetPeerId = params.get("peer");
+
+  const connBadge = document.getElementById("connBadge");
+  const permBtn = document.getElementById("permBtn");
+  const zeroBtn = document.getElementById("zeroBtn");
+  const wheelEl = document.getElementById("wheel");
+  const dotEl = document.getElementById("dot");
+  const angleTxt = document.getElementById("angleTxt");
+  const sensRange = document.getElementById("sensRange");
+  const sensTxt = document.getElementById("sensTxt");
+  const speedRange = document.getElementById("speedRange");
+  const speedTxt = document.getElementById("speedTxt");
+  const invX = document.getElementById("invX");
+  const invY = document.getElementById("invY");
+  const swapAxis = document.getElementById("swapAxis");
+
+  let conn = null;
+  let gyroReady = false;
+  let curVec = { x: 0, y: 0, z: 1 };
+  let zeroBasis = null; // { z0, steerAxis, pitchAxis }
+
+  sensRange.addEventListener("input", () => {
+    sensTxt.textContent = sensRange.value + "°";
+  });
+  speedRange.addEventListener("input", () => {
+    speedTxt.textContent = Number(speedRange.value).toFixed(1) + "x";
+  });
+
+  function setBadge(cls, txt) {
+    connBadge.className = cls;
+    connBadge.textContent = txt;
+  }
+
+  if (!targetPeerId) {
+    setBadge("err", "缺少配對碼");
+    angleTxt.textContent = "請先用電腦開啟 starwars.html，掃描畫面上的 QR Code 進入此頁。";
+  } else {
+    const peer = new Peer();
+    peer.on("open", () => {
+      conn = peer.connect(targetPeerId, { reliable: false });
+      conn.on("open", () => setBadge("on", "已連上電腦遊戲"));
+      conn.on("close", () => setBadge("err", "連線已中斷"));
+      conn.on("error", () => setBadge("err", "連線錯誤"));
+    });
+    peer.on("error", (err) => setBadge("err", "配對失敗：" + err.type));
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function norm(v) {
+    const len = Math.hypot(v.x, v.y, v.z) || 1;
+    return { x: v.x / len, y: v.y / len, z: v.z / len };
+  }
+
+  function dot(a, b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+  }
+
+  function cross(a, b) {
+    return {
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x
+    };
+  }
+
+  function buildBasis(z0) {
+    // 依螢幕橫向/直向決定方向盤左右基準軸，並對 z0 正交化，消除 ±90° 歐拉角跳變
+    const orient = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let ref = (orient === -90 || orient === 270) ? { x: 0, y: -1, z: 0 } : { x: 0, y: 1, z: 0 };
+    if (Math.abs(dot(ref, z0)) > 0.92) ref = { x: 1, y: 0, z: 0 };
+    const d = dot(ref, z0);
+    const steerAxis = norm({ x: ref.x - d * z0.x, y: ref.y - d * z0.y, z: ref.z - d * z0.z });
+    const pitchAxis = norm(cross(z0, steerAxis));
+    return { z0, steerAxis, pitchAxis };
+  }
+
+  let smoothVec = null;
+  let lastSendAt = 0;
+
+  function processGravityVec(rawVec) {
+    if (!smoothVec) smoothVec = { ...rawVec };
+    else {
+      // 低通濾波消除手抖雜訊
+      const a = 0.35;
+      smoothVec = norm({
+        x: smoothVec.x + a * (rawVec.x - smoothVec.x),
+        y: smoothVec.y + a * (rawVec.y - smoothVec.y),
+        z: smoothVec.z + a * (rawVec.z - smoothVec.z)
+      });
+    }
+    curVec = smoothVec;
+    if (!zeroBasis) zeroBasis = buildBasis(curVec);
+
+    const zDot = dot(curVec, zeroBasis.z0);
+    const sAng = Math.atan2(dot(curVec, zeroBasis.steerAxis), zDot) * (180 / Math.PI);
+    const pAng = Math.atan2(dot(curVec, zeroBasis.pitchAxis), zDot) * (180 / Math.PI);
+
+    const steerDeg = swapAxis.checked ? pAng : sAng;
+    const pitchDeg = swapAxis.checked ? sAng : pAng;
+
+    const maxDeg = Number(sensRange.value);
+    let dx = -clamp(steerDeg / maxDeg, -1, 1);
+    let dy = clamp(pitchDeg / maxDeg, -1, 1);
+
+    // 響應曲線：小角度微調更靈敏跟手
+    dx = Math.abs(dx) < 0.06 ? 0 : Math.sign(dx) * Math.pow(Math.abs(dx), 0.78);
+    dy = Math.abs(dy) < 0.06 ? 0 : Math.sign(dy) * Math.pow(Math.abs(dy), 0.78);
+
+    if (invX.checked) dx = -dx;
+    if (invY.checked) dy = -dy;
+
+    wheelEl.style.transform = `rotate(${(dx * 55).toFixed(1)}deg)`;
+    dotEl.style.left = (50 + dx * 40) + "%";
+    dotEl.style.top = (50 + dy * 40) + "%";
+    angleTxt.textContent = `左右: ${(dx * 100).toFixed(0)}% ｜ 上下: ${(dy * 100).toFixed(0)}%`;
+
+    const now = performance.now();
+    if (conn && conn.open && now - lastSendAt >= 20) {
+      lastSendAt = now;
+      conn.send({
+        type: "gyro",
+        dx: Number(dx.toFixed(3)),
+        dy: Number(dy.toFixed(3)),
+        speed: Number(speedRange.value)
+      });
+    }
+  }
+
+  let hasMotionSensor = false;
+  function handleMotion(e) {
+    const g = e.accelerationIncludingGravity;
+    if (!g || g.x == null || g.y == null || g.z == null) return;
+    const len = Math.hypot(g.x, g.y, g.z);
+    if (len < 1) return;
+    hasMotionSensor = true;
+    // 直接使用硬體 3 軸重力向量，完全繞過會翻轉跳變的歐拉角
+    processGravityVec({ x: g.x / len, y: g.y / len, z: g.z / len });
+  }
+
+  function handleOrientation(e) {
+    if (hasMotionSensor || e.beta == null || e.gamma == null) return;
+    const b = (e.beta * Math.PI) / 180;
+    const g = (e.gamma * Math.PI) / 180;
+    processGravityVec(norm({
+      x: -Math.cos(b) * Math.sin(g),
+      y: Math.sin(b),
+      z: Math.cos(b) * Math.cos(g)
+    }));
+  }
+
+  permBtn.addEventListener("click", async () => {
+    if (gyroReady) return;
+    try {
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== "granted") {
+          angleTxt.textContent = "未取得動態感測器權限，請重新授權。";
+          return;
+        }
+      }
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        await DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+      window.addEventListener("devicemotion", handleMotion);
+      window.addEventListener("deviceorientation", handleOrientation);
+      gyroReady = true;
+      permBtn.textContent = "陀螺儀已啟動";
+      permBtn.disabled = true;
+      zeroBtn.disabled = false;
+      zeroBasis = null;
+      smoothVec = null;
+    } catch (err) {
+      angleTxt.textContent = "無法啟動陀螺儀（需在 HTTPS 網頁開啟）：" + err.message;
+    }
+  });
+
+  zeroBtn.addEventListener("click", () => {
+    zeroBasis = buildBasis(curVec);
+  });
+})();
+</script>
+</body>
+</html>
