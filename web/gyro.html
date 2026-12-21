@@ -226,7 +226,7 @@
     const pitchDeg = swapAxis.checked ? sAng : pAng;
 
     const maxDeg = Number(sensRange.value);
-    let dx = clamp(steerDeg / maxDeg, -1, 1);
+    let dx = -clamp(steerDeg / maxDeg, -1, 1);
     let dy = clamp(pitchDeg / maxDeg, -1, 1);
 
     // 響應曲線：小角度微調更靈敏跟手

@@ -192,41 +192,46 @@
     <div class="stage-wrap">
       <canvas id="game" width="800" height="500"></canvas>
 
-      <div id="menuOverlay" class="overlay">
-        <h2 id="menuTitle" style="margin:0 0 4px; color:var(--gold); font-size:1.5rem;">選擇任務模式與視角</h2>
-        <p id="menuSub" class="hint" style="margin:0 0 6px;">遊戲開始後視角將鎖定；可用滑鼠點選，或按板載「按鈕 A / 空白鍵」出發！</p>
-
-        <div class="menu-grid">
-          <div class="menu-box">
-            <h3>1. 選擇遊戲模式</h3>
-            <div class="opt">
-              <button id="optM1" class="active">
-                模式一：敵機殲滅戰
-                <small>A 發射雷射擊落敵機｜B 清場震波</small>
-              </button>
-              <button id="optM2">
-                模式二：隕石帶穿越
-                <small>不射擊｜A 蓄能無敵衝刺｜B 時間減速</small>
-              </button>
-            </div>
-          </div>
-          <div class="menu-box">
-            <h3>2. 選擇駕駛視角</h3>
-            <div class="opt">
-              <button id="opt1P" class="active">
-                第一人稱視角 (1P)
-                <small>機尾追視 3D｜電影級霓虹科幻風</small>
-              </button>
-              <button id="opt3P">
-                第三人稱視角 (3P)
-                <small>俯視全戰場｜經典 16-bit 像素街機風</small>
-              </button>
-            </div>
-          </div>
+      <div id="menuOverlay" class="overlay" style="justify-content:space-between; padding:26px 22px 20px;">
+        <div style="margin-top:6px;">
+          <div style="font-size:0.78rem; letter-spacing:0.28em; color:var(--accent); font-weight:700; margin-bottom:4px;">GALACTIC ROGUELIKE COCKPIT</div>
+          <h2 id="menuTitle" style="margin:0; font-size:2.1rem; letter-spacing:0.06em; color:#f8fafc; text-shadow:0 0 18px rgba(56,189,248,0.85), 0 0 36px rgba(250,204,21,0.45);">STAR WARS｜星際戰機</h2>
+          <p id="menuSub" class="hint" style="margin:6px 0 0; color:#cbd5e1;">遊戲開始後視角將鎖定；可用滑鼠點選，或按板載「按鈕 A / 空白鍵」出發！</p>
         </div>
 
-        <div class="row">
-          <button id="startBtn" class="primary" style="font-size:1.05rem; padding:10px 24px;">開始任務 (按鈕 A)</button>
+        <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+          <div class="menu-grid">
+            <div class="menu-box">
+              <h3>1. 選擇遊戲模式</h3>
+              <div class="opt">
+                <button id="optM1" class="active">
+                  模式一：敵機殲滅戰
+                  <small>A 發射雷射擊落敵機｜B 清場震波</small>
+                </button>
+                <button id="optM2">
+                  模式二：隕石帶穿越
+                  <small>不射擊｜A 蓄能無敵衝刺｜B 時間減速</small>
+                </button>
+              </div>
+            </div>
+            <div class="menu-box">
+              <h3>2. 選擇駕駛視角</h3>
+              <div class="opt">
+                <button id="opt1P" class="active">
+                  第一人稱視角 (1P)
+                  <small>機尾追視 3D｜電影級霓虹科幻風</small>
+                </button>
+                <button id="opt3P">
+                  第三人稱視角 (3P)
+                  <small>俯視全戰場｜經典 16-bit 像素街機風</small>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="startBtn" class="primary" style="font-size:1.05rem; padding:10px 28px;">開始任務 (按鈕 A)</button>
+          </div>
         </div>
       </div>
 
@@ -1287,19 +1292,32 @@
     let starSpeed = 6;
     boostActive = false; slowActive = false;
 
-    // 傳說僚機自動射擊
+    // 傳說僚機自動射擊（模式一打敵機；模式二自動追蹤擊碎隕石）
     if (upgState.wingman > 0) {
       wingmanTimer -= dt;
       if (wingmanTimer <= 0) {
-        wingmanTimer = Math.max(0.28, 0.65 / upgState.wingman);
+        wingmanTimer = Math.max(0.25, 0.58 / upgState.wingman);
+        const wz = selectedView === "1P" ? 1.25 : shipZ + 0.25;
         if (selectedMode === "M1" && (enemies.length > 0 || boss)) {
           const target = boss || enemies[0];
+          const dz = Math.max(0.8, target.z - wz);
           playerLasers.push({
-            x: shipX + 0.3, y: shipY, z: selectedView === "1P" ? 1.1 : shipZ + 0.4,
-            vx: (target.x - shipX) * 1.4, pierce: 0, color: "#38bdf8"
+            x: shipX + 0.42, y: shipY, z: wz,
+            vx: ((target.x - (shipX + 0.42)) / dz) * 18,
+            vy: ((target.y - shipY) / dz) * 18,
+            pierce: 0, color: "#38bdf8"
           });
-        } else if (selectedMode === "M2") {
-          score += 12 * upgState.scoreMult;
+        } else if (selectedMode === "M2" && asteroids.length > 0) {
+          const target = asteroids.reduce((best, a) => (a.z > wz && a.z < best.z ? a : best), asteroids[0]);
+          if (target && target.z > wz) {
+            const dz = Math.max(0.8, target.z - wz);
+            playerLasers.push({
+              x: shipX + 0.42, y: shipY, z: wz,
+              vx: ((target.x - (shipX + 0.42)) / dz) * 18,
+              vy: ((target.y - shipY) / dz) * 18,
+              pierce: 0, color: "#38bdf8"
+            });
+          }
         }
       }
     }
@@ -1560,14 +1578,41 @@
       const cap = boss ? 30 : 22;
       if (spawnTimer <= 0 && asteroids.length < cap) {
         spawnTimer = boss ? 0.14 : 0.21;
+        const pts = [];
+        const nPts = 10;
+        for (let k = 0; k < nPts; k++) pts.push(0.76 + Math.random() * 0.26);
         asteroids.push({
           x: (Math.random() - 0.5) * 3.8,
           y: selectedView === "3P" ? 0 : (Math.random() - 0.5) * 2.2,
           z: 13.5,
-          r: 0.21 + Math.random() * 0.27,
+          r: 0.22 + Math.random() * 0.26,
           rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 3
+          vrot: (Math.random() - 0.5) * 3,
+          pts,
+          craterX: (Math.random() - 0.5) * 0.4,
+          craterY: (Math.random() - 0.5) * 0.4
         });
+      }
+
+      // 僚機雷射擊碎隕石
+      for (let i = playerLasers.length - 1; i >= 0; i--) {
+        const l = playerLasers[i];
+        l.z += 18 * dt;
+        l.x += (l.vx || 0) * dt;
+        l.y += (l.vy || 0) * dt;
+        let hit = false;
+        for (let j = asteroids.length - 1; j >= 0; j--) {
+          const a = asteroids[j];
+          if (Math.abs(l.z - a.z) < 0.85 && Math.hypot(l.x - a.x, l.y - a.y) < a.r * 0.95 + 0.12) {
+            spawnExplosion(a.x, a.y, a.z, "#38bdf8", 14);
+            asteroids.splice(j, 1);
+            score += 75 * upgState.scoreMult;
+            sendCmd("sfx boom");
+            hit = true;
+            break;
+          }
+        }
+        if (hit || l.z > 14) playerLasers.splice(i, 1);
       }
 
       for (let i = asteroids.length - 1; i >= 0; i--) {
@@ -1575,7 +1620,8 @@
         a.z -= astSpeed * dt;
         a.rot += a.vrot * dt;
         const col = distToPlayer(a.x, a.y, a.z);
-        if (col.hitZ && col.d < a.r + 0.18) {
+        // 緊貼隕石真實外輪廓的受擊判定
+        if (col.hitZ && col.d < a.r * 0.78 + 0.08) {
           if (boostActive) {
             spawnExplosion(a.x, a.y, a.z, "#facc15", 14);
             score += 60 * upgState.scoreMult;
@@ -1694,13 +1740,23 @@
   }
 
   function render1PNeon() {
-    // 電影級深空星雲漸層
+    // 電影級深空星雲漸層 + 遠景星雲光暈
     const bg = ctx.createRadialGradient(CX, CY * 0.85, 30, CX, CY, W * 0.75);
-    bg.addColorStop(0, boostActive ? "#1e1038" : (slowActive ? "#0b1e36" : "#0b1428"));
+    bg.addColorStop(0, boostActive ? "#231042" : (slowActive ? "#0b223d" : "#0c1730"));
     bg.addColorStop(0.55, "#050914");
     bg.addColorStop(1, "#020308");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
+
+    const neb1 = ctx.createRadialGradient(W * 0.22, H * 0.28, 10, W * 0.22, H * 0.28, 220);
+    neb1.addColorStop(0, "rgba(56, 189, 248, 0.12)");
+    neb1.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = neb1; ctx.fillRect(0, 0, W, H);
+
+    const neb2 = ctx.createRadialGradient(W * 0.78, H * 0.65, 10, W * 0.78, H * 0.65, 240);
+    neb2.addColorStop(0, "rgba(168, 85, 247, 0.11)");
+    neb2.addColorStop(1, "rgba(168, 85, 247, 0)");
+    ctx.fillStyle = neb2; ctx.fillRect(0, 0, W, H);
 
     // 星空
     for (const s of stars) {
@@ -1711,22 +1767,33 @@
       ctx.fillRect(p.x, p.y, boostActive ? sz * 1.5 : sz, boostActive ? sz * 5 : sz);
     }
 
-    // 隕石（帶陰影面與裂紋）
+    // 精細岩石隕石（不規則多邊形＋陰影漸層＋隕石坑＋裂紋）
     for (const a of [...asteroids].sort((u, v) => v.z - u.z)) {
       const p = project1P(a.x, a.y, a.z);
       const rad = a.r * p.scale;
       ctx.save();
       ctx.translate(p.x, p.y); ctx.rotate(a.rot);
-      const g = ctx.createRadialGradient(-rad * 0.3, -rad * 0.3, rad * 0.1, 0, 0, rad);
-      g.addColorStop(0, "#94a3b8"); g.addColorStop(1, "#1e293b");
-      ctx.fillStyle = g; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.8;
+      const g = ctx.createRadialGradient(-rad * 0.32, -rad * 0.32, rad * 0.08, 0, 0, rad);
+      g.addColorStop(0, "#cbd5e1");
+      g.addColorStop(0.55, "#475569");
+      g.addColorStop(1, "#0f172a");
+      ctx.fillStyle = g; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.6;
+      const pts = a.pts || [1, 0.85, 0.95, 0.8, 1, 0.84, 0.92, 0.8, 0.98, 0.86];
       ctx.beginPath();
-      for (let k = 0; k < 7; k++) {
-        const ang = (k / 7) * Math.PI * 2;
-        const rr = rad * (k % 2 === 0 ? 1 : 0.76);
+      for (let k = 0; k < pts.length; k++) {
+        const ang = (k / pts.length) * Math.PI * 2;
+        const rr = rad * pts[k];
         k === 0 ? ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr) : ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
       }
       ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // 隕石坑與礦脈裂紋
+      const cx = (a.craterX || 0.15) * rad, cy = (a.craterY || -0.1) * rad;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+      ctx.beginPath(); ctx.arc(cx, cy, rad * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-cx * 0.7, -cy * 0.8, rad * 0.14, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.35)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-rad * 0.35, 0); ctx.lineTo(0, rad * 0.12); ctx.lineTo(rad * 0.3, -rad * 0.15); ctx.stroke();
       ctx.restore();
     }
 
@@ -1856,7 +1923,7 @@
       ctx.restore();
     }
 
-    // 雷射與光暈
+    // 雷射與高能電漿球（敵方子彈改為高對比發光球體＋白熱核心）
     ctx.save();
     for (const l of playerLasers) {
       const p1 = project1P(l.x, l.y, l.z), p2 = project1P(l.x, l.y, l.z + 0.8);
@@ -1864,9 +1931,16 @@
       ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
     }
     for (const b of enemyLasers) {
-      const p1 = project1P(b.x, b.y, b.z), p2 = project1P(b.x, b.y, b.z + 0.6);
-      ctx.strokeStyle = b.sniper ? "#fb923c" : "#f87171"; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10;
-      ctx.lineWidth = b.sniper ? 5 : 3; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      const p1 = project1P(b.x, b.y, b.z);
+      const orbR = Math.max(4.5, Math.min(14, (b.sniper ? 0.16 : 0.12) * p1.scale));
+      const c = b.sniper ? "#fb923c" : "#ef4444";
+      ctx.shadowColor = c; ctx.shadowBlur = 14;
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.arc(p1.x, p1.y, orbR, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath(); ctx.arc(p1.x, p1.y, orbR * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(p1.x, p1.y, orbR * 0.25, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
 
@@ -1904,6 +1978,18 @@
       ctx.beginPath(); ctx.arc(0, 4, 46, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.restore();
+
+    // 1P 傳說自動僚機實體繪製
+    if (upgState.wingman > 0) {
+      const wp = project1P(shipX + 0.42, shipY - 0.05, 1.32);
+      ctx.save(); ctx.translate(wp.x, wp.y);
+      ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 12;
+      ctx.fillStyle = "#e0f2fe"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(12, 6); ctx.lineTo(0, 3); ctx.lineTo(-12, 6); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(0, 6, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   }
 
   function render3PPixel() {
@@ -1917,13 +2003,16 @@
       pxRect(p.x, p.y, 3, boostActive ? 10 : 3, boostActive ? "#fde047" : "#cbd5e1");
     }
 
-    // 隕石（方塊像素塊）
+    // 精細像素隕石（不規則岩塊＋亮暗面＋隕石坑）
     for (const a of asteroids) {
       const p = map3P(a.x, a.z);
-      const sz = Math.round(a.r * 90);
-      pxRect(p.x - sz / 2, p.y - sz / 2, sz, sz, "#475569");
-      pxRect(p.x - sz / 2 + 4, p.y - sz / 2 + 4, sz - 8, sz - 8, "#94a3b8");
-      pxRect(p.x - sz / 4, p.y - sz / 4, 6, 6, "#334155");
+      const sz = Math.round(a.r * 74);
+      pxRect(p.x - sz * 0.42, p.y - sz * 0.5, sz * 0.84, sz, "#334155");
+      pxRect(p.x - sz * 0.5, p.y - sz * 0.36, sz, sz * 0.72, "#475569");
+      pxRect(p.x - sz * 0.36, p.y - sz * 0.36, sz * 0.65, sz * 0.65, "#94a3b8");
+      pxRect(p.x - sz * 0.3, p.y - sz * 0.3, sz * 0.28, sz * 0.22, "#cbd5e1");
+      pxRect(p.x + sz * 0.05, p.y + sz * 0.05, sz * 0.2, sz * 0.2, "#1e293b");
+      pxRect(p.x - sz * 0.2, p.y + sz * 0.1, sz * 0.14, sz * 0.14, "#334155");
     }
 
     // 地雷
@@ -1994,14 +2083,16 @@
       }
     }
 
-    // 像素雷射與爆炸方塊
+    // 像素雷射、高對比敵方電漿球與爆炸方塊
     for (const l of playerLasers) {
       const p = map3P(l.x, l.z);
       pxRect(p.x - 2, p.y - 10, 4, 16, l.color || "#4ade80");
     }
     for (const b of enemyLasers) {
       const p = map3P(b.x, b.z);
-      pxRect(p.x - 3, p.y - 6, 6, 12, b.sniper ? "#fb923c" : "#ef4444");
+      const sz = b.sniper ? 14 : 10;
+      pxRect(p.x - sz / 2, p.y - sz / 2, sz, sz, b.sniper ? "#fb923c" : "#ef4444");
+      pxRect(p.x - sz / 4, p.y - sz / 4, sz / 2, sz / 2, "#fef08a");
     }
     for (const pt of particles) {
       const p = map3P(pt.x, pt.z);
@@ -2022,6 +2113,12 @@
     if (shieldActive) {
       ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
       ctx.strokeRect(sp.x - 28, sp.y - 26, 56, 50);
+    }
+    if (upgState.wingman > 0) {
+      const wp = map3P(shipX + 0.42, shipZ - 0.1);
+      pxRect(wp.x - 3, wp.y - 8, 6, 14, "#e0f2fe");
+      pxRect(wp.x - 9, wp.y, 18, 4, "#38bdf8");
+      pxRect(wp.x - 2, wp.y + 6, 4, 4, "#facc15");
     }
 
     // CRT 復古掃描線
